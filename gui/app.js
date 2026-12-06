@@ -81,9 +81,18 @@
       headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    if (!res.ok) {
+      if (res.status === 429 && data && data.rateLimit) {
+        state.dashboard = { ...(state.dashboard || {}), rateLimit: data.rateLimit };
+        renderDashboard();
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return data;
   }
 
   async function refreshAll() {
@@ -119,7 +128,11 @@
   function navigate(view) {
     state.view = view;
     $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-    $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
+    $$('.view').forEach((v) => {
+      const active = v.dataset.view === view;
+      v.classList.toggle('active', active);
+      v.hidden = !active;
+    });
     updateTopbar();
   }
 
@@ -164,6 +177,7 @@
   function renderDashboard() {
     const d = state.dashboard;
     if (!d) return;
+    const rateLimit = d.rateLimit || {};
     const set = (id, v) => {
       const el = $(`#${id}`);
       if (el) el.textContent = v;
@@ -172,6 +186,17 @@
     set('stat-sent', d.sent || 0);
     set('stat-replied', d.replied || 0);
     set('stat-remaining', d.remaining || 0);
+    set('rateLimitRemaining', Number.isInteger(rateLimit.remaining) ? rateLimit.remaining : '--');
+    set('rateLimitLimit', Number.isInteger(rateLimit.limit) ? rateLimit.limit : '--');
+
+    const reset = $('#rateLimitReset');
+    if (reset) {
+      const resetTime = rateLimit.resetAt && new Date(rateLimit.resetAt);
+      reset.textContent =
+        resetTime && !Number.isNaN(resetTime.getTime())
+          ? `Resets at ${resetTime.toLocaleTimeString()}`
+          : 'Reset time unavailable';
+    }
 
     const trend = $('#stat-trend');
     if (trend && d.total > 0) {
@@ -649,3 +674,5 @@
     return div.innerHTML;
   }
 })();
+
+window.__init().catch((err) => console.error('Initialization failed:', err));

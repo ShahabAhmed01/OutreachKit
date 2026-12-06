@@ -138,6 +138,18 @@
           </div>
         </div>
 
+        <div class="rate-limit-card card" aria-live="polite">
+          <div>
+            <h2 class="card-title">API rate limit</h2>
+            <p class="card-desc">Requests remaining in the current 1-minute window</p>
+          </div>
+          <div class="rate-limit-value">
+            <strong id="rateLimitRemaining">--</strong>
+            <span>of <span id="rateLimitLimit">--</span> requests</span>
+          </div>
+          <p class="rate-limit-reset" id="rateLimitReset">Reset time unavailable</p>
+        </div>
+
         <div class="pipeline-card card">
           <div class="card-header">
             <h2 class="card-title">Campaign Pipeline</h2>

@@ -36,6 +36,16 @@ let lastProbe = null;
 
 const app = express();
 
+function rateLimitInfo(req) {
+  const limit = req && req.rateLimit;
+  if (!limit) return null;
+  return {
+    limit: limit.limit,
+    remaining: limit.remaining,
+    resetAt: limit.resetTime ? limit.resetTime.toISOString() : null
+  };
+}
+
 // Security
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: process.env.CORS_ORIGIN || `http://localhost:${PORT}` }));
@@ -47,7 +57,13 @@ const apiLimiter = rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later' }
+  message: { error: 'Too many requests, please try again later' },
+  handler: (req, res) => {
+    res.status(429).json({
+      error: 'Too many requests, please try again later',
+      rateLimit: rateLimitInfo(req)
+    });
+  }
 });
 app.use('/api/', apiLimiter);
 
@@ -195,7 +211,7 @@ function campaignStats(campaignId) {
   };
 }
 
-function globalStatus() {
+function globalStatus(req) {
   const cfg = config.loadConfig();
   const campaigns = campaign.listCampaigns();
   let totalCommenters = 0;
@@ -228,6 +244,7 @@ function globalStatus() {
     sent: totalSent,
     replied: totalReplied,
     remaining: totalCommenters - totalSent,
+    rateLimit: rateLimitInfo(req),
     config: cfg
   };
 }
@@ -468,8 +485,8 @@ app.post('/api/campaigns/:id/pause', (req, res) => {
 });
 
 // ─── Dashboard / Status ───
-app.get('/api/dashboard', (req, res) => res.json(globalStatus()));
-app.get('/api/status', (req, res) => res.json(globalStatus()));
+app.get('/api/dashboard', (req, res) => res.json(globalStatus(req)));
+app.get('/api/status', (req, res) => res.json(globalStatus(req)));
 
 // ─── Leads (legacy flat) ───
 app.get('/api/leads', (req, res) => {

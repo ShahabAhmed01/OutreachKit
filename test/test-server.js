@@ -80,8 +80,15 @@ function req(method, urlPath, body, timeout) {
     r = await req('GET', '/api/dashboard');
     check('GET /api/dashboard 200', r.status === 200);
     check('dashboard has config', r.json && r.json.config !== undefined);
+    check(
+      'dashboard has rate limit info',
+      r.json && r.json.rateLimit && r.json.rateLimit.limit === 100 &&
+        Number.isInteger(r.json.rateLimit.remaining) &&
+        Number.isFinite(Date.parse(r.json.rateLimit.resetAt))
+    );
     r = await req('GET', '/api/status');
     check('GET /api/status 200', r.status === 200);
+    check('status has rate limit info', r.json && r.json.rateLimit && r.json.rateLimit.limit === 100);
 
     // Config
     r = await req('GET', '/api/config');
@@ -224,6 +231,21 @@ function req(method, urlPath, body, timeout) {
     check('unknown GET 404', r.status === 404);
     r = await req('POST', '/api/unknown');
     check('unknown POST 404', r.status === 404);
+
+    // Rate limit
+    let limitedResponse = null;
+    for (let i = 0; i < 110; i++) {
+      r = await req('GET', '/api/status');
+      if (r.status === 429 && !limitedResponse) limitedResponse = r;
+    }
+    check('more than 100 API requests are rate limited', limitedResponse && limitedResponse.status === 429);
+    check(
+      '429 response includes rate limit info',
+      limitedResponse && limitedResponse.json && limitedResponse.json.rateLimit &&
+        limitedResponse.json.rateLimit.limit === 100 &&
+        limitedResponse.json.rateLimit.remaining === 0 &&
+        Number.isFinite(Date.parse(limitedResponse.json.rateLimit.resetAt))
+    );
   } finally {
     child.kill();
     await new Promise((r) => setTimeout(r, 500));
