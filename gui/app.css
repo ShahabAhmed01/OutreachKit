@@ -515,6 +515,42 @@ body {
   gap: 12px;
 }
 
+.rate-limit-card {
+  margin-top: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rate-limit-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--mono);
+  color: var(--text-secondary);
+}
+
+.rate-limit-value strong {
+  color: var(--text);
+  font-size: 22px;
+}
+
+.rate-limit-reset {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .rate-limit-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
 .stat-card {
   background: var(--bg);
   border: 1px solid var(--border);
