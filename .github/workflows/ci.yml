@@ -38,6 +38,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Normalize line endings
+        run: git add --renormalize && git checkout -- .
+
       - name: Format check
         run: npm run format:check
 
