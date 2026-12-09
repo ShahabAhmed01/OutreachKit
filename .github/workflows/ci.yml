@@ -39,7 +39,7 @@ jobs:
         run: npm run lint
 
       - name: Normalize line endings
-        run: git add --renormalize && git checkout -- .
+        run: find src gui test -name '*.js' -type f -exec sed -i 's/\r$//' {} +
 
       - name: Format check
         run: npm run format:check
